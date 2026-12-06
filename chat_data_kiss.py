@@ -21,7 +21,7 @@ MODEL_OPTIONS = [
 ]
 
 # 📌 Korrekte API-Endpunkt (nicht chat-ai, sondern api)
-API_ENDPOINT = "https://api.academiccloud.de/v1/chat/completions"
+API_ENDPOINT = "https://chat-ai.academiccloud.de/v1/chat/completions"
 
 # 📥 Lade die FAQ-Datei von GitHub
 @st.cache_data

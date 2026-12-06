@@ -10,49 +10,40 @@ import re
 # 📌 API-Key aus Secrets laden
 API_KEY = st.secrets["ACADEMICCLOUD_API_KEY"]
 
-# 📌 Liste der verfügbaren Modelle
+# 📌 Liste der verfügbaren Modelle (nur gültige, auf Academic Cloud verfügbare Modelle)
 MODEL_OPTIONS = [
     "meta-llama-3.1-8b-instruct",
-    "internvl2.5-8b",
-    "deepseek-r1",
-    "deepseek-r1-distill-llama-70b",
-    "llama-3.3-70b-instruct",
-    "llama-3.1-sauerkrautlm-instruct",
-    "llama-3.1-nemotron-70b",
     "mistral-large-instruct",
-    "codestral-22b",
-    "e5-mistral-7b-instruct",
     "qwen-2.5-72b-instruct",
-    "qwen-2.5-vl-72b-instruct",
-    "qwen-2.5-coder-32b-instruct"
+    "llama-3.3-70b-instruct",
+    "deepseek-r1",
+    "e5-mistral-7b-instruct"
 ]
 
 API_ENDPOINT = "https://chat-ai.academiccloud.de/v1/chat/completions"
 
-# 📥 Lade die FAQ-Datei von GitHub
+# 📥 Lade die FAQ-Datei von GitHub (korrekte raw-URL)
 @st.cache_data
 def load_faq_data():
-    url = "https://github.com/anketaube/LabChatAPP/raw/main/DNBLab_FAQ.xlsx"
+    url = "https://github.com/anketaube/labchatkiss/raw/main/DNBLab_FAQ.xlsx"
     response = requests.get(url)
     response.raise_for_status()
     df = pd.read_excel(BytesIO(response.content))
     return df
 
-# 🧠 Lade oder erstelle den Vektorindex (unterstützt beide Formate)
+# 🧠 Lade oder erstelle den Vektorindex
 @st.cache_data
 def load_or_create_index():
-    index_url = "https://github.com/anketaube/DNBLabChat/raw/main/dnblab_index.json"
+    index_url = "https://github.com/anketaube/labchatkiss/raw/main/dnblab_index.json"
     try:
         response = requests.get(index_url)
         response.raise_for_status()
         data = response.json()
 
-        # ✅ Prüfe: Ist es ein Objekt mit "documents"?
         if isinstance(data, dict) and "documents" in data:
             st.info("✅ Vektorindex erfolgreich geladen (Format: documents).")
             return data
 
-        # ✅ Prüfe: Ist es eine Liste (wie dein aktueller Index)?
         elif isinstance(data, list):
             st.info("⚠️ Index hat falsches Format. Konvertiere zu 'documents'-Struktur...")
             return {"documents": data}
@@ -65,7 +56,7 @@ def load_or_create_index():
         st.warning(f"⚠️ Fehler beim Laden des Index: {e}. Erstelle neuen Index.")
         return create_index_from_faq()
 
-# 🧠 Funktion: Erstelle neuen Index aus FAQ
+# 🧠 Erstelle neuen Index aus FAQ
 def create_index_from_faq():
     df = load_faq_data()
     model = SentenceTransformer('all-MiniLM-L6-v2')
@@ -85,7 +76,7 @@ def create_index_from_faq():
     st.info("✅ Neuer Vektorindex wurde erfolgreich erstellt.")
     return {"documents": documents}
 
-# 🧠 Funktion: Suche relevante Abschnitte
+# 🧠 Suche relevante Abschnitte
 def retrieve_relevant_context(query, documents, top_k=2):
     model = SentenceTransformer('all-MiniLM-L6-v2')
     query_embedding = model.encode(query).astype(np.float32)
@@ -105,7 +96,7 @@ def retrieve_relevant_context(query, documents, top_k=2):
     sources = [doc["metadata"] for sim, doc in top_docs]
     return context, sources
 
-# 🧠 Funktion: Generiere Antwort mit RAG
+# 🧠 Generiere Antwort mit RAG
 def generate_answer_rag(question, model, top_k=2):
     index_data = load_or_create_index()
     documents = index_data["documents"]
@@ -167,7 +158,7 @@ if user_question:
             st.markdown(f"🔹 **Frage:** {src['question']}")
             st.markdown(f"   **Antwort:** {src['answer']}")
         st.markdown(
-            f"[🔗 DNBLab_FAQ.xlsx (GitHub)](https://github.com/anketaube/LabChatAPP/raw/main/DNBLab_FAQ.xlsx)"
+            f"[🔗 DNBLab_FAQ.xlsx (GitHub)](https://github.com/anketaube/labchatkiss/raw/main/DNBLab_FAQ.xlsx)"
         )
     else:
         st.markdown("🤖 LLM (keine passende FAQ gefunden)")

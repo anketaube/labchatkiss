@@ -20,9 +20,10 @@ MODEL_OPTIONS = [
     "e5-mistral-7b-instruct"
 ]
 
-API_ENDPOINT = "https://chat-ai.academiccloud.de/v1/chat/completions"
+# 📌 Korrekte API-Endpunkt (nicht chat-ai, sondern api)
+API_ENDPOINT = "https://api.academiccloud.de/v1/chat/completions"
 
-# 📥 Lade die FAQ-Datei von GitHub (korrekte raw-URL)
+# 📥 Lade die FAQ-Datei von GitHub
 @st.cache_data
 def load_faq_data():
     url = "https://github.com/anketaube/labchatkiss/raw/main/DNBLab_FAQ.xlsx"
@@ -201,7 +202,7 @@ if user_question:
     else:
         st.markdown("🤖 LLM (keine passende FAQ gefunden)")
         st.markdown("💡 Die Antwort wurde vom Modell generiert, basierend auf allgemeinem Wissen.")
-        st.markdown("🔗 [🔗 Academic Cloud API](https://chat-ai.academiccloud.de)")
+        st.markdown("🔗 [🔗 Academic Cloud API](https://api.academiccloud.de)")
 
 # 🔍 Debug-Option (nur für Entwicklung)
 if st.checkbox("🔍 Zeige Index-Struktur (Debug)"):

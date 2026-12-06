@@ -25,8 +25,7 @@ MODEL_OPTIONS = [
 # 📌 Korrekte API-Endpunkt
 API_ENDPOINT = "https://chat-ai.academiccloud.de/v1/chat/completions"
 
-# 🧠 Lade oder erstelle den Vektorindex (mit @st.cache)
-@st.cache
+# 🧠 Lade oder erstelle den Vektorindex (ohne Caching)
 def load_or_create_index():
     index_path = "dnblab_index.json"
     

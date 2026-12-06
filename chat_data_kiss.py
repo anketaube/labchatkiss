@@ -12,15 +12,8 @@ import os
 # 📌 API-Key aus Secrets laden
 API_KEY = st.secrets["ACADEMICCLOUD_API_KEY"]
 
-# 📌 Liste der verfügbaren Modelle
-MODEL_OPTIONS = [
-    "meta-llama-3.1-8b-instruct",
-    "mistral-large-instruct",
-    "qwen-2.5-72b-instruct",
-    "llama-3.3-70b-instruct",
-    "deepseek-r1",
-    "e5-mistral-7b-instruct"
-]
+# 📌 Standard-Modell (nicht auswählbar)
+DEFAULT_MODEL = "meta-llama-3.1-8b-instruct"
 
 # 📌 Korrekte API-Endpunkt
 API_ENDPOINT = "https://chat-ai.academiccloud.de/v1/chat/completions"
@@ -128,7 +121,7 @@ def retrieve_relevant_context(query, documents, top_k=2):
     return context, sources
 
 # 🧠 Generiere Antwort mit RAG
-def generate_answer_rag(question, model, top_k=2):
+def generate_answer_rag(question, top_k=2):
     index_data = load_or_create_index()
     documents = index_data["documents"]
     context, sources = retrieve_relevant_context(question, documents, top_k=top_k)
@@ -146,7 +139,7 @@ Antwort:"""
     }
 
     json_data = {
-        "model": model,
+        "model": DEFAULT_MODEL,  # ✅ Standard-Modell
         "messages": [
             {"role": "system", "content": "Du bist ein hilfreicher textbasierter Assistent."},
             {"role": "user", "content": prompt}
@@ -165,16 +158,17 @@ Antwort:"""
         return f"Fehler bei der Antwortgenerierung: {e}", []
 
 # 🎯 Haupt-App
-st.title("🔍 DNBLab FAQ Chat mit RAG (Retrieval-Augmented Generation)")
+st.title("🔍 DNBLab FAQ Chat mit RAG")
 
-# Auswahl-Menü für das Modell
-selected_model = st.selectbox("Wähle ein Sprachmodell:", MODEL_OPTIONS, index=0)
+# ❌ Kein Auswahlmenü mehr
+# user_question = st.text_input("Ihre Frage an das Lab-FAQ:")
 
+# ✅ Eingabefeld bleibt
 user_question = st.text_input("Ihre Frage an das Lab-FAQ:")
 
 if user_question:
     with st.spinner("🔍 Suche nach relevanten Informationen..."):
-        answer, sources = generate_answer_rag(user_question, selected_model)
+        answer, sources = generate_answer_rag(user_question)
 
     st.markdown("### 💬 Antwort:")
     st.write(answer)

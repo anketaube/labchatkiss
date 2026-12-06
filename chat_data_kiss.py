@@ -10,7 +10,7 @@ import re
 # 📌 API-Key aus Secrets laden
 API_KEY = st.secrets["ACADEMICCLOUD_API_KEY"]
 
-# 📌 Liste der verfügbaren Modelle (nur gültige, auf Academic Cloud verfügbare Modelle)
+# 📌 Liste der verfügbaren Modelle (nur gültige)
 MODEL_OPTIONS = [
     "meta-llama-3.1-8b-instruct",
     "mistral-large-instruct",
@@ -29,6 +29,19 @@ def load_faq_data():
     response = requests.get(url)
     response.raise_for_status()
     df = pd.read_excel(BytesIO(response.content))
+
+    # 🔍 Prüfe, ob die Spalten existieren
+    required_columns = ['Frage', 'Antwort']
+    for col in required_columns:
+        if col not in df.columns:
+            st.error(f"❌ Fehlende Spalte in der Excel-Datei: {col}")
+            return pd.DataFrame()
+
+    # 🔍 Bereinige die Daten: Ersetze NaN durch leere Strings
+    df['Frage'] = df['Frage'].astype(str).fillna("")
+    df['Antwort'] = df['Antwort'].astype(str).fillna("")
+
+    st.info(f"✅ FAQ-Datei erfolgreich geladen: {len(df)} Fragen.")
     return df
 
 # 🧠 Lade oder erstelle den Vektorindex
@@ -56,28 +69,53 @@ def load_or_create_index():
         st.warning(f"⚠️ Fehler beim Laden des Index: {e}. Erstelle neuen Index.")
         return create_index_from_faq()
 
-# 🧠 Erstelle neuen Index aus FAQ
+# 🧠 Erstelle neuen Index aus FAQ (mit Datenreinigung)
 def create_index_from_faq():
     df = load_faq_data()
+    if df.empty:
+        st.error("❌ Keine Daten zum Erstellen des Index verfügbar.")
+        return {"documents": []}
+
     model = SentenceTransformer('all-MiniLM-L6-v2')
     documents = []
+    failed = 0
+
     for idx, row in df.iterrows():
-        text = row['Antwort']  # oder: row['Frage'] + " " + row['Antwort']
-        embedding = model.encode(text).tolist()
-        documents.append({
-            "id": str(idx),
-            "text": text,
-            "metadata": {
-                "question": row['Frage'],
-                "answer": row['Antwort']
-            },
-            "embedding": embedding
-        })
-    st.info("✅ Neuer Vektorindex wurde erfolgreich erstellt.")
+        question = row['Frage'].strip()
+        answer = row['Antwort'].strip()
+
+        # ✅ Nur verarbeiten, wenn Antwort nicht leer ist
+        if not answer:
+            failed += 1
+            continue
+
+        try:
+            # 🔍 Erstelle Text aus Frage + Antwort
+            text = f"Frage: {question}\nAntwort: {answer}"
+            embedding = model.encode(text).tolist()
+
+            documents.append({
+                "id": str(idx),
+                "text": text,
+                "metadata": {
+                    "question": question,
+                    "answer": answer
+                },
+                "embedding": embedding
+            })
+        except Exception as e:
+            st.warning(f"⚠️ Fehler beim Verarbeiten von Zeile {idx}: {e}")
+            failed += 1
+            continue
+
+    st.info(f"✅ Neuer Vektorindex erstellt: {len(documents)} Dokumente. {failed} fehlgeschlagen.")
     return {"documents": documents}
 
 # 🧠 Suche relevante Abschnitte
 def retrieve_relevant_context(query, documents, top_k=2):
+    if not documents:
+        return "", []
+
     model = SentenceTransformer('all-MiniLM-L6-v2')
     query_embedding = model.encode(query).astype(np.float32)
 
